@@ -1,0 +1,100 @@
+name: Publish Maven Repository
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Set up Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Install proprietary IBM uow_api JAR
+        working-directory: ./seasar2
+        run: |
+          mvn -B install:install-file \
+            -Dfile=lib/uow_api-6.jar \
+            -DgroupId=com.ibm.websphere \
+            -DartifactId=uow_api \
+            -Dversion=6 \
+            -Dpackaging=jar
+
+      - name: Build and stage Maven repository
+        env:
+          MAVEN_REPO: ${{ github.workspace }}/maven-repo
+        run: |
+          set -e
+          mkdir -p "$MAVEN_REPO/maven2"
+
+          cd seasar2
+          mvn -B clean deploy -DskipTests \
+            -DaltDeploymentRepository=github-pages::default::file://$MAVEN_REPO/maven2
+
+          cd ../s2-tiger
+          mvn -B clean deploy -DskipTests \
+            -DaltDeploymentRepository=github-pages::default::file://$MAVEN_REPO/maven2
+
+          cd ../s2jdbc-gen
+          mvn -B clean deploy -DskipTests \
+            -DaltDeploymentRepository=github-pages::default::file://$MAVEN_REPO/maven2
+
+          if find "$MAVEN_REPO" -iname '*uow_api*' | grep -q .; then
+            echo "Refusing to publish proprietary uow_api artifact" >&2
+            exit 1
+          fi
+
+          cat > "$MAVEN_REPO/index.html" <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <title>Seasar2 Maven Repository</title>
+          </head>
+          <body>
+            <h1>Seasar2 Maven Repository</h1>
+            <p>Use this repository URL in Maven:</p>
+            <pre>https://kkkkong.github.io/seasar2/maven2</pre>
+          </body>
+          </html>
+          HTML
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: maven-repo
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
