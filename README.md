@@ -99,6 +99,12 @@ A new security sandbox prevents Remote Code Execution (RCE) through OGNL express
 ```bash
 # Step 1: Build core framework (s2-framework + s2-extension)
 cd seasar2
+
+# The proprietary IBM uow_api JAR is not available on Maven Central.
+# Install the bundled copy into the local repository once per machine.
+mvn install:install-file -Dfile=lib/uow_api-6.jar \
+    -DgroupId=com.ibm.websphere -DartifactId=uow_api -Dversion=6 -Dpackaging=jar
+
 mvn clean install
 
 # Step 2: Build annotation-based extensions (s2-tiger)
