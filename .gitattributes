@@ -1,5 +1,6 @@
-# Force .txt files in test resources to use LF line endings on every OS
-/s2-framework/src/test/**/*.txt text eol=lf
+# Line-ending-sensitive test resources: keep repository bytes exactly as-is.
+# hoge_lf.txt must stay LF, and hoge_crlf.txt/hoge_cr.txt must keep CRLF/CR.
+/seasar2/s2-framework/src/test/resources/org/seasar/framework/util/*.txt -text
 
 # DumpFileReaderTest_quotedCRLF.csv asserts CRLF inside quoted CSV values;
 # preserve exact bytes on every OS so git never normalizes it to LF.
