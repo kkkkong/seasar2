@@ -417,7 +417,7 @@ If you are upgrading an application from the original Seasar 2.4.x (`seasarorg/s
 
 #### Phase 2: Dependency Update
 
-- [ ] **Update Maven/Gradle dependencies**: Change Seasar2 artifact versions from `2.4.x` to `2.4.49.1`
+- [ ] **Update Maven/Gradle dependencies**: Change Seasar2 artifact versions from `2.4.x` to `2.4.49.2`
 - [ ] **Remove any `tools.jar` references** from build scripts if they were needed for `s2jdbc-gen` (no longer required)
 - [ ] **Add `com.github.javaparser:javaparser-core:3.25.10`** to `s2jdbc-gen` dependencies if building from source
 

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.49.2] - JDK 8-27 Compatibility Release
+
 ### Changed
 
 - **Java 9+ AOP proxy definition**: `AbstractGenerator` now defines generated proxy and method-invocation classes with the supported `MethodHandles.Lookup.defineClass()` API when the target class is public and is loaded by the same class loader. `ClassLoaderUtil` now resolves its reflective fallbacks lazily. Proxies for application classes therefore no longer require `--add-opens java.base/java.lang=ALL-UNNAMED`; proxies for `java.*` targets (generated in the default package) and package-private targets still use the reflective fallback, so the option remains required for them.
