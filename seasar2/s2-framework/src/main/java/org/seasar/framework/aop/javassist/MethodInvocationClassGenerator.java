@@ -82,7 +82,26 @@ public class MethodInvocationClassGenerator extends AbstractGenerator {
      * @return
      */
     public Class toClass(final ClassLoader classLoader) {
-        final Class clazz = toClass(classLoader, methodInvocationClass);
+        return toClass(null, classLoader);
+    }
+
+    /**
+     * Converts the generated <code>CtClass</code> to a <code>Class</code>.
+     * When an anchor class is given, the class is defined with the supported
+     * {@link java.lang.invoke.MethodHandles.Lookup#defineClass} API on Java 9
+     * and later.
+     * 
+     * @param anchorClass
+     *            a class in the same package and class loader as the class to
+     *            define, or <code>null</code> to use the reflective fallback
+     * @param classLoader
+     *            the class loader that defines the class
+     * @return the defined class
+     */
+    public Class toClass(final Class anchorClass,
+            final ClassLoader classLoader) {
+        final Class clazz = toClass(anchorClass, classLoader,
+                methodInvocationClass);
         methodInvocationClass.detach();
         methodInvocationClass = null;
         return clazz;

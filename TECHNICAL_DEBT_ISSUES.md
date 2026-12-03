@@ -91,7 +91,17 @@ try {
 - [ ] HotdeployBehavior class reloading works correctly with the new approach
 - [ ] AOP proxy generation works for both interface-based and class-based proxies
 - [ ] [`MIGRATION_GUIDE.md`](MIGRATION_GUIDE.md) updated to remove the `java.lang` add-opens requirement
-- [ ] [`CHANGELOG.md`](CHANGELOG.md) updated with the change
+- [x] [`CHANGELOG.md`](CHANGELOG.md) updated with the change
+
+### Implementation Status (2026-12-03)
+
+Partially implemented:
+
+- `ClassDefiner` defines generated classes with `MethodHandles.Lookup.defineClass()` on JDK 9+ when the anchor class is public, in the same package, and loaded by the same class loader.
+- `AbstractGenerator`, `EnhancedClassGenerator`, and `MethodInvocationClassGenerator` pass the target class as the anchor. `ClassLoaderUtil` now resolves its reflective methods lazily.
+- The reflective fallback is kept for JDK 8, package-private targets, sealed packages, and `java.*` targets. Proxies for `java.*` targets are generated in the default package, where no anchor class is available.
+- Verified: `s2-framework` 1010 tests on JDK 8 and 17, `s2-tiger` 1633, `s2dao` 448, `s2dao-tiger` 197.
+- Remaining: remove the `java.lang` add-opens requirement for `java.*` and package-private targets, and re-verify HotdeployBehavior on JDK 9+.
 
 ### Estimated Effort
 

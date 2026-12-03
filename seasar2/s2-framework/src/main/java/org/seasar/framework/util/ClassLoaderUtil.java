@@ -32,11 +32,11 @@ import org.seasar.framework.message.MessageFormatter;
  */
 public abstract class ClassLoaderUtil {
 
-    private static final Method findLoadedClassMethod = getFindLoadedClassMethod();
+    private static Method findLoadedClassMethod;
 
-    private static final Method defineClassMethod = getDefineClassMethod();
+    private static Method defineClassMethod;
 
-    private static final Method definePackageMethod = getDefinePackageMethod();
+    private static Method definePackageMethod;
 
     /**
      * インスタンスを構築します。
@@ -44,28 +44,39 @@ public abstract class ClassLoaderUtil {
     protected ClassLoaderUtil() {
     }
 
-    private static Method getFindLoadedClassMethod() {
-        final Method method = ClassUtil.getDeclaredMethod(ClassLoader.class,
-                "findLoadedClass", new Class[] { String.class });
-        method.setAccessible(true);
-        return method;
+    private static synchronized Method getFindLoadedClassMethod() {
+        if (findLoadedClassMethod == null) {
+            final Method method = ClassUtil.getDeclaredMethod(
+                    ClassLoader.class, "findLoadedClass",
+                    new Class[] { String.class });
+            method.setAccessible(true);
+            findLoadedClassMethod = method;
+        }
+        return findLoadedClassMethod;
     }
 
-    private static Method getDefineClassMethod() {
-        final Method method = ClassUtil.getDeclaredMethod(ClassLoader.class,
-                "defineClass", new Class[] { String.class, byte[].class,
-                        int.class, int.class });
-        method.setAccessible(true);
-        return method;
+    private static synchronized Method getDefineClassMethod() {
+        if (defineClassMethod == null) {
+            final Method method = ClassUtil.getDeclaredMethod(
+                    ClassLoader.class, "defineClass", new Class[] {
+                            String.class, byte[].class, int.class, int.class });
+            method.setAccessible(true);
+            defineClassMethod = method;
+        }
+        return defineClassMethod;
     }
 
-    private static Method getDefinePackageMethod() {
-        final Method method = ClassUtil.getDeclaredMethod(ClassLoader.class,
-                "definePackage", new Class[] { String.class, String.class,
-                        String.class, String.class, String.class, String.class,
-                        String.class, URL.class });
-        method.setAccessible(true);
-        return method;
+    private static synchronized Method getDefinePackageMethod() {
+        if (definePackageMethod == null) {
+            final Method method = ClassUtil.getDeclaredMethod(
+                    ClassLoader.class, "definePackage", new Class[] {
+                            String.class, String.class, String.class,
+                            String.class, String.class, String.class,
+                            String.class, URL.class });
+            method.setAccessible(true);
+            definePackageMethod = method;
+        }
+        return definePackageMethod;
     }
 
     /**
@@ -210,7 +221,8 @@ public abstract class ClassLoaderUtil {
         for (ClassLoader loader = classLoader; loader != null; loader = loader
                 .getParent()) {
             final Class clazz = (Class) MethodUtil.invoke(
-                    findLoadedClassMethod, loader, new Object[] { className });
+                    getFindLoadedClassMethod(), loader,
+                    new Object[] { className });
             if (clazz != null) {
                 return clazz;
             }
@@ -237,7 +249,7 @@ public abstract class ClassLoaderUtil {
     public static Class defineClass(final ClassLoader classLoader,
             final String className, final byte[] bytes, final int offset,
             final int length) {
-        return (Class) MethodUtil.invoke(defineClassMethod, classLoader,
+        return (Class) MethodUtil.invoke(getDefineClassMethod(), classLoader,
                 new Object[] { className, bytes, new Integer(offset),
                         new Integer(length) });
     }
@@ -272,9 +284,10 @@ public abstract class ClassLoaderUtil {
             final String specVersion, final String specVendor,
             final String implTitle, final String implVersion,
             final String implVendor, final URL sealBase) {
-        return (Package) MethodUtil.invoke(definePackageMethod, classLoader,
-                new Object[] { name, specTitle, specVersion, specVendor,
-                        implTitle, implVersion, implVendor, sealBase });
+        return (Package) MethodUtil.invoke(getDefinePackageMethod(),
+                classLoader, new Object[] { name, specTitle, specVersion,
+                        specVendor, implTitle, implVersion, implVendor,
+                        sealBase });
     }
 
     /**

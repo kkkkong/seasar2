@@ -2,13 +2,13 @@
 
 **A lightweight, high-performance Dependency Injection (DI) container with powerful Aspect-Oriented Programming (AOP) capabilities for Java applications.**
 
-[![JDK](https://img.shields.io/badge/JDK-8%20%7C%2011%20%7C%2017%20%7C%2021-blue?logo=openjdk)](MIGRATION_GUIDE.md#55-jdk-version-compatibility-matrix)
+[![JDK](https://img.shields.io/badge/JDK-8%20%7C%2011%20%7C%2017%20%7C%2021%20%7C%2023%20%7C%2025%20%7C%2027-blue?logo=openjdk)](MIGRATION_GUIDE.md#55-jdk-version-compatibility-matrix)
 [![Maven](https://img.shields.io/badge/Maven-3.0+-C71A36?logo=apachemaven)](https://maven.apache.org/)
 [![CI](https://github.com/kkkkong/seasar2/actions/workflows/maven-ci.yml/badge.svg)](https://github.com/kkkkong/seasar2/actions/workflows/maven-ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green)](seasar2/LICENSE.txt)
 [![Status](https://img.shields.io/badge/Status-Modernized%20Fork-brightgreen)](#about-this-fork)
 
-> **This is a modernized fork** of the original [seasarorg/seasar2](https://github.com/seasarorg/seasar2) framework, upgraded to support JDK 8, 11, 17, and 21 with critical security patches for XXE and OGNL injection vulnerabilities, updated `s2jdbc-gen` to use JavaParser instead of the removed `com.sun.javadoc` API, and 100% green test suite across all supported JDKs.
+> **This is a modernized fork** of the original [seasarorg/seasar2](https://github.com/seasarorg/seasar2) framework, upgraded to support JDK 8 through 27 with critical security patches for XXE and OGNL injection vulnerabilities, updated `s2jdbc-gen` to use JavaParser instead of the removed `com.sun.javadoc` API, and 100% green test suite across all supported JDKs.
 
 **Original Project:** [s2container.seasar.org](http://s2container.seasar.org/)
 
@@ -22,10 +22,10 @@ The original Seasar2 framework — first released in 2004 by [The Seasar Foundat
 
 | Area | Status | Details |
 |---|---|---|
-| **JDK 8 / 11 / 17 / 21** | ✅ Supported | Full build and runtime compatibility; multi-JDK CI tested |
+| **JDK 8 - 27** | ✅ Supported | Full build and runtime compatibility; multi-JDK CI tested |
 | **XXE Protection** | ✅ Patched | XML parsers hardened against external entity attacks |
 | **OGNL Sandbox** | ✅ Patched | Expression evaluator locked down against RCE |
-| **Test Suite** | ✅ Passing | 100% green test suite across all 4 JDK versions |
+| **Test Suite** | ✅ Passing | 100% green test suite across all supported JDK versions (8, 11, 17, 21, 23, 25, 27) |
 | **`s2jdbc-gen` JavaParser** | ✅ Refactored | Replaced `com.sun.javadoc` Doclet API with `com.github.javaparser:javaparser-core:3.25.10` for cross-JDK compilation |
 | **Mock Portlet Extensions** | ✅ Implemented | State-backed `MockPortletRequestImpl`, `MockPortalContextImpl`, `MockPortletPreferencesImpl` replacing `UnsupportedOperationException` |
 
@@ -33,12 +33,15 @@ The original Seasar2 framework — first released in 2004 by [The Seasar Foundat
 
 ## JDK Compatibility
 
-| JDK Version | Build | Runtime | CI Tested | Notes |
+| JDK Version | Build | Runtime | Tested | Notes |
 |---|---|---|---|---|
 | **JDK 8** | ✅ | ✅ | ✅ | Full compatibility; `tools.jar` not required for `s2jdbc-gen` (JavaParser-based) |
 | **JDK 11** | ✅ | ✅ | ✅ | `--add-opens` JVM flags required (see [Migration Guide](MIGRATION_GUIDE.md#1-jvm-arguments-java-9)) |
-| **JDK 17** | ✅ | ✅ | ✅ | Primary target; `--add-opens` JVM flags required |
-| **JDK 21** | ✅ | ✅ | ✅ | `--add-opens` JVM flags required; fully tested in CI |
+| **JDK 17** | ✅ | ✅ | ✅ | `--add-opens` JVM flags required |
+| **JDK 21** | ✅ | ✅ | ✅ | `--add-opens` JVM flags required |
+| **JDK 23** | ✅ | ✅ | ✅ | `--add-opens` JVM flags required |
+| **JDK 25** | ✅ | ✅ | ✅ | `--add-opens` JVM flags required; recommended LTS for production |
+| **JDK 27** | ✅ | ✅ | ✅ | `--add-opens` JVM flags required; latest tested release |
 
 > For detailed JVM configuration per JDK version, see the **[Migration Guide](MIGRATION_GUIDE.md#1-jvm-arguments-java-9)**.
 
@@ -89,7 +92,7 @@ A new security sandbox prevents Remote Code Execution (RCE) through OGNL express
 
 ### Prerequisites
 
-- Java 8 or later (JDK 8, 11, 17, and 21 are supported; JDK 17+ recommended for production)
+- Java 8 or later (tested on JDK 8, 11, 17, 21, 23, 25, and 27; JDK 25 LTS recommended for production)
 - Maven 3.0+
 
 ### Build from Source
@@ -137,21 +140,20 @@ mvn test -Phsqldb       # HSQLDB (default)
 mvn clean install -DskipTests
 ```
 
-### Running on Java 17+
+### Running on Java 9+
 
-When deploying on **JDK 17+** (also compatible with JDK 11), add the following `--add-opens` JVM flags to your application server or startup script. These flags allow Seasar2's reflection-based DI container, AOP proxies, OGNL expression evaluation, and HotdeployBehavior to access internal JDK modules:
+When deploying on **JDK 9+**, add the following `--add-opens` JVM flags to your application server or startup script. These flags allow Seasar2's reflection-based DI container, AOP proxies, OGNL expression evaluation, and HotdeployBehavior to access internal JDK modules:
 
 ```bash
 --add-opens=java.base/java.math=ALL-UNNAMED
 --add-opens=java.base/java.net=ALL-UNNAMED
 --add-opens=java.base/java.lang=ALL-UNNAMED
---add-opens=java.base/java.lang.reflect=ALL-UNNAMED
 --add-opens=java.base/java.util=ALL-UNNAMED
---add-opens=java.base/java.text=ALL-UNNAMED
---add-opens=java.base/java.io=ALL-UNNAMED
 ```
 
-> These flags are applied automatically during Maven Surefire test execution via the `jdk9plus` profile. For application runtime (IDE, `java` command line, application server), add them to your startup script or `JAVA_OPTS`.
+> These flags are applied automatically during Maven Surefire test execution via the `jdk9plus` and `java17-plus-surefire` profiles. For application runtime (IDE, `java` command line, application server), add them to your startup script or `JAVA_OPTS`.
+>
+> On JDK 9-16, `java.lang` and `java.util` are sufficient. JDK 17+ also needs `java.math` and `java.net` (four flags total). Earlier releases of this documentation listed seven flags; `java.lang.reflect`, `java.text`, and `java.io` are no longer required by the framework test suite.
 >
 > For detailed configuration examples, see the [Migration Guide — JVM Arguments](MIGRATION_GUIDE.md#1-jvm-arguments-java-9).
 

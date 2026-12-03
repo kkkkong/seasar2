@@ -39,6 +39,7 @@ import org.seasar.framework.exception.IllegalAccessRuntimeException;
 import org.seasar.framework.exception.InvocationTargetRuntimeException;
 import org.seasar.framework.exception.NoSuchMethodRuntimeException;
 import org.seasar.framework.exception.NotFoundRuntimeException;
+import org.seasar.framework.util.ClassDefiner;
 import org.seasar.framework.util.ClassPoolUtil;
 import org.seasar.framework.util.ClassUtil;
 
@@ -71,25 +72,32 @@ public class AbstractGenerator {
                         return AspectWeaver.class.getProtectionDomain();
                     }
                 });
+    }
 
-        AccessController.doPrivileged(new PrivilegedAction() {
-            public Object run() {
-                final Class[] paramTypes = new Class[] { String.class,
-                        byte[].class, int.class, int.class,
-                        ProtectionDomain.class };
-                try {
-                    final Class loader = ClassUtil.forName(ClassLoader.class
-                            .getName());
-                    defineClassMethod = loader.getDeclaredMethod(
-                            DEFINE_CLASS_METHOD_NAME, paramTypes);
-                    defineClassMethod.setAccessible(true);
-                } catch (final NoSuchMethodException e) {
-                    throw new NoSuchMethodRuntimeException(ClassLoader.class,
-                            DEFINE_CLASS_METHOD_NAME, paramTypes, e);
-                }
-                return null;
+    /**
+     * Returns the reflective {@link ClassLoader#defineClass(String, byte[],
+     * int, int)} method. The lookup is deferred so that Java 9 and later can
+     * use {@link ClassDefiner} without opening {@code java.base/java.lang}.
+     * 
+     * @return the reflective <code>defineClass</code> method
+     */
+    protected static synchronized Method getDefineClassMethod() {
+        if (defineClassMethod == null) {
+            final Class[] paramTypes = new Class[] { String.class,
+                    byte[].class, int.class, int.class,
+                    ProtectionDomain.class };
+            try {
+                final Class loader = ClassUtil.forName(ClassLoader.class
+                        .getName());
+                defineClassMethod = loader.getDeclaredMethod(
+                        DEFINE_CLASS_METHOD_NAME, paramTypes);
+                defineClassMethod.setAccessible(true);
+            } catch (final NoSuchMethodException e) {
+                throw new NoSuchMethodRuntimeException(ClassLoader.class,
+                        DEFINE_CLASS_METHOD_NAME, paramTypes, e);
             }
-        });
+        }
+        return defineClassMethod;
     }
 
     /**
@@ -273,11 +281,40 @@ public class AbstractGenerator {
      * @return クラス
      */
     public Class toClass(final ClassLoader classLoader, final CtClass ctClass) {
+        return toClass(null, classLoader, ctClass);
+    }
+
+    /**
+     * Converts a <code>CtClass</code> to a <code>Class</code>. When an anchor
+     * class is given, the class is defined with the supported
+     * {@link java.lang.invoke.MethodHandles.Lookup#defineClass} API on Java 9
+     * and later.
+     * 
+     * @param anchorClass
+     *            a class in the same package and class loader as the class to
+     *            define, or <code>null</code> to use the reflective fallback
+     * @param classLoader
+     *            the class loader that defines the class
+     * @param ctClass
+     *            the class to convert
+     * @return the defined class
+     */
+    protected Class toClass(final Class anchorClass,
+            final ClassLoader classLoader, final CtClass ctClass) {
         try {
             final byte[] bytecode = ctClass.toBytecode();
-            return (Class) defineClassMethod.invoke(classLoader, new Object[] {
-                    ctClass.getName(), bytecode, new Integer(0),
-                    new Integer(bytecode.length), protectionDomain });
+            if (anchorClass != null) {
+                final Class clazz = ClassDefiner.defineClass(anchorClass,
+                        classLoader, ctClass.getName(), bytecode, 0,
+                        bytecode.length);
+                if (clazz != null) {
+                    return clazz;
+                }
+            }
+            return (Class) getDefineClassMethod().invoke(classLoader,
+                    new Object[] { ctClass.getName(), bytecode,
+                            new Integer(0), new Integer(bytecode.length),
+                            protectionDomain });
         } catch (final CannotCompileException e) {
             throw new CannotCompileRuntimeException(e);
         } catch (final IOException e) {

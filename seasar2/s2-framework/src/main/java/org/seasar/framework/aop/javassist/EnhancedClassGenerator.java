@@ -110,7 +110,7 @@ public class EnhancedClassGenerator extends AbstractGenerator {
      * @return
      */
     public Class toClass(final ClassLoader classLoader) {
-        final Class clazz = toClass(classLoader, enhancedClass);
+        final Class clazz = toClass(targetClass, classLoader, enhancedClass);
         enhancedClass.detach();
         enhancedClass = null;
         return clazz;

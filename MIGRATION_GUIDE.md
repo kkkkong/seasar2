@@ -1,6 +1,6 @@
-# Migration Guide — Seasar2 Modernized Fork (JDK 8 → 21)
+# Migration Guide — Seasar2 Modernized Fork (JDK 8 → 27)
 
-This guide covers the required steps when migrating your Seasar2-based application from the legacy version to the modernized release, which adds support for JDK 8, 11, 17, and 21 alongside critical security hardening and the `s2jdbc-gen` JavaParser refactor.
+This guide covers the required steps when migrating your Seasar2-based application from the legacy version to the modernized release, which adds support for JDK 8 through 27 alongside critical security hardening and the `s2jdbc-gen` JavaParser refactor.
 
 ---
 
@@ -21,19 +21,16 @@ This guide covers the required steps when migrating your Seasar2-based applicati
 
 ### 1.1 Required `--add-opens` Flags
 
-On **Java 9 and later** (JDK 11, JDK 17, JDK 21), you **MUST** add the following `--add-opens` JVM arguments. These enable Seasar2's reflection-based DI container, AOP dynamic proxy generation (via javassist), OGNL expression evaluation, and HotdeployBehavior to operate under the Java Platform Module System (JPMS):
+On **Java 9 and later** (JDK 9 through 27), you **MUST** add the following `--add-opens` JVM arguments. These enable Seasar2's reflection-based DI container, AOP dynamic proxy generation (via javassist), OGNL expression evaluation, and HotdeployBehavior to operate under the Java Platform Module System (JPMS):
 
 ```bash
 --add-opens=java.base/java.math=ALL-UNNAMED
 --add-opens=java.base/java.net=ALL-UNNAMED
 --add-opens=java.base/java.lang=ALL-UNNAMED
---add-opens=java.base/java.lang.reflect=ALL-UNNAMED
 --add-opens=java.base/java.util=ALL-UNNAMED
---add-opens=java.base/java.text=ALL-UNNAMED
---add-opens=java.base/java.io=ALL-UNNAMED
 ```
 
-On **JDK 11**, the four-package set above is also sufficient, but the full seven-package set is recommended for forward compatibility with JDK 17/21.
+The flags above are the tested set for JDK 17 through 27. On JDK 9-16, `java.lang` and `java.util` are sufficient. Earlier releases of this guide listed seven flags; `java.lang.reflect`, `java.text`, and `java.io` are no longer required by the framework test suite.
 
 ### 1.2 Why These Are Needed
 
@@ -41,10 +38,9 @@ Seasar2 uses Java reflection to access internal JDK APIs that the Java Platform 
 
 | Internal API | Used By | Purpose |
 |---|---|---|
-| `ClassLoader.defineClass()` | DI Container, AOP Proxy, HotdeployBehavior | Dynamic bytecode class definition for generated proxies and hot-deployed components |
-| `java.lang.reflect` internals | DI Container, OGNL Expression Evaluator | Field/method access for dependency injection |
+| `ClassLoader.defineClass()` / `findLoadedClass()` | AOP Proxy fallback, HotdeployBehavior | Dynamic bytecode class definition for proxies that cannot use `MethodHandles.Lookup`, and parent-first class lookup during hot deploy |
 | `java.util` / `java.math` internals | Type Conversion Utilities | `BigDecimal` and collection manipulation via reflection |
-| `java.net` internals | Resource Loading, Classpath Scanning | `URLClassLoader` access for component auto-discovery |
+| `java.net` internals | `URLUtil.disableURLCaches()` | `URLConnection.defaultUseCaches` access |
 
 Without these flags, you will encounter `java.lang.reflect.InaccessibleObjectException` at startup:
 
@@ -137,7 +133,7 @@ This section summarizes the key changes introduced in the **v2.4.49.1 modernizat
 
 ### CLDR Date Format Compatibility (JEP 252)
 
-[`DateConversionUtil`](seasar2/s2-framework/src/main/java/org/seasar/framework/util/DateConversionUtil.java:33) now sanitizes time components (`H:mm`) from Unicode CLDR patterns and supports unseparated date strings such as `YYYYMMDD` consistently on JDK 8, 11, 17, and 21.
+[`DateConversionUtil`](seasar2/s2-framework/src/main/java/org/seasar/framework/util/DateConversionUtil.java:33) now sanitizes time components (`H:mm`) from Unicode CLDR patterns and supports unseparated date strings such as `YYYYMMDD` consistently on JDK 8 and JDK 11 through 27.
 
 **Action required:**
 
@@ -152,10 +148,7 @@ JDK 17+ enforces strong encapsulation of JDK internals. Seasar2's reflection-bas
 --add-opens=java.base/java.math=ALL-UNNAMED
 --add-opens=java.base/java.net=ALL-UNNAMED
 --add-opens=java.base/java.lang=ALL-UNNAMED
---add-opens=java.base/java.lang.reflect=ALL-UNNAMED
 --add-opens=java.base/java.util=ALL-UNNAMED
---add-opens=java.base/java.text=ALL-UNNAMED
---add-opens=java.base/java.io=ALL-UNNAMED
 ```
 
 **Action required:**
@@ -385,12 +378,17 @@ Default profile is HSQLDB (embedded, no external database required).
 
 ### 5.5 JDK Version Compatibility Matrix
 
-| JDK Version | Build | Runtime | CI Tested | Notes |
+| JDK Version | Build | Runtime | Tested | Notes |
 |---|---|---|---|---|
 | JDK 8 | ✅ | ✅ | ✅ | Full compatibility; `s2jdbc-gen` uses JavaParser (no `tools.jar` needed) |
 | JDK 11 | ✅ | ✅ | ✅ | `--add-opens` required |
-| JDK 17 | ✅ | ✅ | ✅ | `--add-opens` required; primary target version |
-| JDK 21 | ✅ | ✅ | ✅ | `--add-opens` required; fully tested in CI |
+| JDK 17 | ✅ | ✅ | ✅ | `--add-opens` required |
+| JDK 21 | ✅ | ✅ | ✅ | `--add-opens` required |
+| JDK 23 | ✅ | ✅ | ✅ | `--add-opens` required |
+| JDK 25 | ✅ | ✅ | ✅ | `--add-opens` required; recommended LTS |
+| JDK 27 | ✅ | ✅ | ✅ | `--add-opens` required; latest tested release |
+
+> JDK 27 still compiles with `-source 8 -target 8` but prints an "obsolete option" warning. If a future JDK removes those options, build the Java 8 artifacts with JDK 8, which remains part of the CI matrix.
 
 ### 5.6 `s2jdbc-gen` Javadoc Support (JavaParser — Current)
 
@@ -459,7 +457,7 @@ If you are upgrading an application from the original Seasar 2.4.x (`seasarorg/s
 | `SecurityException: Access denied` in OGNL | OGNL expression blocked by sandbox | Migrate expression to Java code (see [Section 2.4](#24-migration-for-affected-expressions)) |
 | `[ESSR0094] Can not set field` on HOT deploy | Issue #15 ClassLoader mismatch | Fixed in this release; ensure you are on `2.4.49.1` |
 | `PersistenceException: Persistence unit not found: X` | Missing persistence unit | Now throws clear `PersistenceException` with unit name |
-| `s2jdbc-gen` build fails on JDK 21 | Old version using `com.sun.javadoc` | Update to modernized `s2jdbc-gen` with JavaParser |
+| `s2jdbc-gen` build fails on JDK 21+ | Old version using `com.sun.javadoc` | Update to modernized `s2jdbc-gen` with JavaParser |
 | Date-format test failures on JDK 8 | CLDR vs JRE locale provider | Expected; use `-Djava.locale.providers=CLDR,JRE` (see [Section 4.3](#43-workaround-for-jdk-8-test-execution)) |
 
 ---
@@ -476,7 +474,7 @@ After migration, confirm each item:
 - [ ] **Test suite passes** on target JDK version (JDK 11+ recommended)
 - [ ] **Date format tests** confirmed on JDK 11+ (JDK 8 failures are expected and acceptable)
 - [ ] **`s2jdbc-gen` entity generation** verified — Javadoc extracted via JavaParser on all JDK versions
-- [ ] **`s2jdbc-gen` build** confirmed — no `tools.jar` dependency; compiles on JDK 21
+- [ ] **`s2jdbc-gen` build** confirmed — no `tools.jar` dependency; compiles on JDK 8 through 27
 - [ ] **XXE protection** confirmed — no external entity references in `.dicon` files
 - [ ] **Production deployment** smoke-tested with `--add-opens` flags on target JVM
 

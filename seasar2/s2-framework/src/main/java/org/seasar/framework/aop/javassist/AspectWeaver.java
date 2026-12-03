@@ -147,7 +147,8 @@ public class AspectWeaver {
                 methodInvocationClassName);
 
         final Class methodInvocationClass = methodInvocationGenerator
-                .toClass(ClassLoaderUtil.getClassLoader(targetClass));
+                .toClass(targetClass, ClassLoaderUtil
+                        .getClassLoader(targetClass));
         setStaticField(methodInvocationClass, "method", method);
         setStaticField(methodInvocationClass, "interceptors", interceptors);
         setStaticField(methodInvocationClass, "parameters", parameters);
